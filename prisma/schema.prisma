@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  username     String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  submissions  Submission[]
+  problems     Problem[]
+}
+
+model Problem {
+  id            Int          @id @default(autoincrement())
+  slug          String       @unique
+  title         String
+  // EASY | MEDIUM | HARD
+  difficulty    String
+  // JSON-encoded string[]
+  tags          String
+  // Markdown
+  description   String
+  functionName  String
+  // exact | unordered | float — see src/lib/types.ts
+  judgeType     String       @default("exact")
+  starterCodeJs String
+  starterCodePy String
+  order         Int          @default(0)
+  // Null for built-in (seeded) problems.
+  authorId      Int?
+  author        User?        @relation(fields: [authorId], references: [id])
+  testCases     TestCase[]
+  submissions   Submission[]
+}
+
+model TestCase {
+  id         Int     @id @default(autoincrement())
+  problemId  Int
+  problem    Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  // JSON-encoded array of arguments, e.g. "[[2,7,11,15],9]"
+  input      String
+  // JSON-encoded expected value, e.g. "[0,1]"
+  expected   String
+  isSample   Boolean @default(false)
+  orderIndex Int     @default(0)
+}
+
+model Submission {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id])
+  problemId   Int
+  problem     Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  // javascript | python
+  language    String
+  code        String
+  // ACCEPTED | WRONG_ANSWER | TIME_LIMIT_EXCEEDED | RUNTIME_ERROR | COMPILE_ERROR
+  verdict     String
+  passedCount Int
+  totalCount  Int
+  runtimeMs   Int      @default(0)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([problemId, userId])
+}
